@@ -604,3 +604,9 @@ a.inline-link:hover { color: var(--gold-hi); text-decoration-color: var(--gold-h
 .outlets .eyebrow { color: #9a7428; }
 .outlet-list a { color: rgba(25,25,25,0.62); }
 .outlet-list a:hover { color: var(--navy); }
+/* "Take a look inside" hand-drawn pointer above the flip book */
+.peek { position: absolute; z-index: 3; right: 4%; top: clamp(-170px, -12vw, -120px); display: flex; flex-direction: column; align-items: flex-end; color: var(--gold); pointer-events: none; }
+.peek-label { font: italic 400 clamp(20px, 1.9vw, 27px)/1 var(--serif); letter-spacing: 0.01em; margin-right: 34px; transform: rotate(-4deg); }
+.peek-arrow { width: clamp(110px, 10vw, 150px); height: auto; margin-top: 4px; margin-right: 6px; }
+.flipbook:fullscreen .peek, .flipbook:-webkit-full-screen .peek { display: none; }
+@media (max-width: 900px) { .peek { display: none; } }
