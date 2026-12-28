@@ -1,4 +1,4 @@
-"""Fetch the Substack feed and write the three latest posts to data/substack.json.
+"""Fetch the Substack feed and write the latest posts (up to ten) to data/substack.json.
 
 Substack often blocks GitHub's servers (HTTP 403), so after the direct feed
 the script tries Substack's archive API and then the rss2json.com relay. If all
@@ -93,7 +93,7 @@ if not posts:
     sys.exit(0)
 
 posts.sort(key=lambda p: p['date'], reverse=True)
-out = {'updated': date.today().isoformat(), 'posts': posts[:3]}
+out = {'updated': date.today().isoformat(), 'posts': posts[:10]}
 old = json.load(open(OUT, encoding='utf-8')) if os.path.exists(OUT) else {}
 if old.get('posts') != out['posts']:
     with open(OUT, 'w', encoding='utf-8') as f:

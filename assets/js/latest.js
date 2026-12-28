@@ -11,8 +11,34 @@
   var strip = function (s) { var e = document.createElement('div'); e.innerHTML = s || ''; return (e.textContent || '').trim(); };
   var ARROW = '<span class="post-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
 
+  // Add any post missing from the "Articles" archive list, newest first, under its year.
+  function archive(posts) {
+    var first = document.querySelector('.year');
+    if (!first) return;
+    var have = {};
+    [].forEach.call(document.querySelectorAll('.articles a'), function (a) { have[a.href.replace(/\/$/, '')] = 1; });
+    posts.slice().reverse().forEach(function (p) {
+      var url = (p.url || '').split('?')[0].replace(/\/$/, '');
+      if (!url || have[url] || !p.date) return;
+      var yr = p.date.slice(0, 4), block = null;
+      [].forEach.call(document.querySelectorAll('.year'), function (y) { var h = y.querySelector('h3'); if (h && h.textContent.trim() === yr) block = y; });
+      if (!block) {
+        block = document.createElement('div'); block.className = 'year';
+        block.innerHTML = '<h3>' + yr + '</h3><ul class="articles"></ul>';
+        first.parentNode.insertBefore(block, first); first = block;
+      }
+      var dt = new Date(p.date + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      var li = document.createElement('li');
+      li.innerHTML = '<a href="' + encodeURI(url) + '" target="_blank" rel="noopener"><b>' + esc(p.title) + '</b><span>Substack · ' + dt + '</span></a>';
+      var ul = block.querySelector('.articles'); ul.insertBefore(li, ul.firstChild);
+      have[url] = 1;
+    });
+  }
+
   function render(posts) {
-    posts = (posts || []).filter(function (p) { return p && p.title && p.url; }).slice(0, 3);
+    posts = (posts || []).filter(function (p) { return p && p.title && p.url; });
+    archive(posts);
+    posts = posts.slice(0, 3);
     if (!posts.length) return;
     var key = posts.map(function (p) { return p.url; }).join('|');
     if (key === shown) return;
