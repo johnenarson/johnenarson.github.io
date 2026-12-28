@@ -109,6 +109,7 @@ img { max-width: 100%; }
 .temple-title { margin: 0 0 26px; font: 300 clamp(40px, 5.4vw, 72px)/1.1 var(--display); letter-spacing: -0.02em; color: var(--white); text-wrap: balance; }
 .temple-title em { font-style: italic; color: var(--gold); }
 .temple-in p.big { margin: 0 auto; max-width: 40em; font: 300 clamp(19px, 2vw, 25px)/1.6 var(--display); color: var(--white); text-wrap: balance; }
+.temple-in .temple-eyebrow { margin-bottom: 28px; font-size: clamp(15px, 1.35vw, 19px); letter-spacing: 0.24em; }
 .temple-in p.big em { font-style: italic; color: var(--gold); }
 @media (max-width: 860px) { .temple-bg { background-image: url('../img/temple-mount-aerial-sm.jpg'); } }
 
