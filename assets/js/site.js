@@ -6,7 +6,7 @@
   var title = document.querySelector('.hero-title');
   var temple = document.querySelector('.temple');
   var templeBg = document.querySelector('.temple-bg');
-  var K = 0.35; // overall strength (0–1)
+  var K = 0.6; // overall strength (0–1)
   var ticking = false;
 
   function update() {
