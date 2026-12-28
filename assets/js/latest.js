@@ -1,11 +1,23 @@
-// Refresh the "Latest on Substack" cards from data/substack.json (kept current by a daily GitHub Action).
+// Latest Substack posts on the Writing page.
+// 1) Render data/substack.json (refreshed daily by a GitHub Action).
+// 2) Then ask the rss2json.com relay for the live feed, so a new post shows up
+//    within the hour even if the daily job could not reach Substack.
 (function () {
   var box = document.querySelector('[data-latest]');
   if (!box || !window.fetch) return;
-  fetch('data/substack.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
-    if (!d || !d.posts || !d.posts.length) return;
-    var esc = function (s) { var e = document.createElement('div'); e.textContent = s || ''; return e.innerHTML; };
-    box.innerHTML = d.posts.slice(0, 3).map(function (p, i) {
+  var FEED = 'https://johnenarson.substack.com/feed';
+  var shown = '';
+  var esc = function (s) { var e = document.createElement('div'); e.textContent = s || ''; return e.innerHTML; };
+  var strip = function (s) { var e = document.createElement('div'); e.innerHTML = s || ''; return (e.textContent || '').trim(); };
+  var ARROW = '<span class="post-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
+
+  function render(posts) {
+    posts = (posts || []).filter(function (p) { return p && p.title && p.url; }).slice(0, 3);
+    if (!posts.length) return;
+    var key = posts.map(function (p) { return p.url; }).join('|');
+    if (key === shown) return;
+    shown = key;
+    box.innerHTML = posts.map(function (p, i) {
       var dt = new Date(p.date + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
       var img = esc(p.image);
       if (i === 0) {
@@ -13,10 +25,34 @@
           '<span class="post-blur" aria-hidden="true" style="background-image:url(\'' + img + '\')"></span>' +
           '<div class="post-img"><img src="' + img + '" alt="" loading="lazy"></div>' +
           '<div class="post-txt"><span class="post-date">Latest on Substack · ' + dt + '</span><b>' + esc(p.title) + '</b><span class="post-sub">' + esc(p.subtitle) + '</span>' +
-          '<span class="post-more"><span class="post-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>Read the latest</span></div></a>';
+          '<span class="post-more">' + ARROW + 'Read the latest</span></div></a>';
       }
       return '<a class="post" href="' + encodeURI(p.url) + '" target="_blank" rel="noopener"><div class="post-img"><img src="' + img + '" alt="" loading="lazy"></div>' +
         '<div class="post-txt"><span class="post-date">Substack · ' + dt + '</span><b>' + esc(p.title) + '</b><span class="post-sub">' + esc(p.subtitle) + '</span></div></a>';
     }).join('');
-  }).catch(function () {});
+  }
+
+  var saved = [];
+  fetch('data/substack.json', { cache: 'no-cache' }).then(function (r) { return r.json(); })
+    .then(function (d) { saved = (d && d.posts) || []; render(saved); })
+    .catch(function () {})
+    .then(function () {
+      return fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(FEED)).then(function (r) { return r.json(); });
+    })
+    .then(function (d) {
+      if (!d || d.status !== 'ok' || !d.items || !d.items.length) return;
+      var live = d.items.map(function (it) {
+        return {
+          title: (it.title || '').trim(),
+          subtitle: strip(it.description),
+          url: (it.link || '').trim(),
+          date: (it.pubDate || '').slice(0, 10),
+          image: (it.enclosure && it.enclosure.link) || it.thumbnail || ''
+        };
+      });
+      // Only switch if the live feed has something newer than the saved data.
+      var newest = saved.length ? saved[0].date : '';
+      if (!newest || live[0].date >= newest) render(live);
+    })
+    .catch(function () {});
 })();

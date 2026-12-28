@@ -1,8 +1,8 @@
 """Fetch the Substack feed and write the three latest posts to data/substack.json.
 
-Substack often blocks GitHub's servers (HTTP 403). If the fetch fails, the
-existing data is kept and the job exits successfully instead of sending a
-failure email.
+Substack often blocks GitHub's servers (HTTP 403), so after the direct feed
+the script tries Substack's archive API and then the rss2json.com relay. If all
+fail, the existing data is kept and the job exits successfully.
 """
 import json, os, re, sys, urllib.parse, urllib.request, xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
@@ -44,8 +44,42 @@ def from_rss():
     return posts
 
 
+def from_api():
+    url = FEED.replace('/feed', '/api/v1/archive?sort=new&limit=6')
+    posts = []
+    for it in json.loads(get(url)):
+        if it.get('audience') not in (None, 'everyone'):
+            continue
+        posts.append({
+            'title': (it.get('title') or '').strip(),
+            'subtitle': (it.get('subtitle') or it.get('description') or '').strip(),
+            'url': it.get('canonical_url') or '',
+            'date': (it.get('post_date') or '')[:10],
+            'image': it.get('cover_image') or '',
+        })
+    return posts
+
+
+def from_relay():
+    url = 'https://api.rss2json.com/v1/api.json?rss_url=' + urllib.parse.quote(FEED, safe='')
+    d = json.loads(get(url))
+    if d.get('status') != 'ok':
+        raise RuntimeError(d.get('message') or 'relay error')
+    posts = []
+    for it in d.get('items', []):
+        enc = it.get('enclosure') or {}
+        posts.append({
+            'title': (it.get('title') or '').strip(),
+            'subtitle': strip_tags(it.get('description')),
+            'url': (it.get('link') or '').strip(),
+            'date': (it.get('pubDate') or '')[:10],
+            'image': enc.get('link') or it.get('thumbnail') or first_img(it.get('content')),
+        })
+    return posts
+
+
 posts = None
-for name, fn in (('Substack RSS', from_rss),):
+for name, fn in (('Substack RSS', from_rss), ('Substack API', from_api), ('rss2json relay', from_relay)):
     try:
         posts = fn()
         if posts:
